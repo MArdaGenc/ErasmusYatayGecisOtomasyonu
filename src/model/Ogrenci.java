@@ -1,9 +1,10 @@
 package model;
 
+import exception.GecersizDegerException;
 import exception.GecersizGanoException;
 import java.util.Objects;
 
-// Ogrenci bilgilerini tutan ve GANO'ya gore dogal siralama (Comparable) yapan sinif
+// Ogrenci bilgilerini tutan ve GANO'ya gore dogal siralama  yapan sinif
 public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
     public static final double MIN_GANO = 0.0;
     public static final double MAX_GANO = 4.0;
@@ -62,7 +63,7 @@ public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
 
     public void setOgrenciNo(String ogrenciNo) {
         if (ogrenciNo == null || ogrenciNo.trim().length() < 5) {
-            throw new IllegalArgumentException("Ogrenci numarasi en az 5 karakter olmalidir!");
+            throw new GecersizDegerException("Ogrenci numarasi en az 5 karakter olmalidir!");
         }
         this.ogrenciNo = ogrenciNo.trim();
     }
@@ -80,7 +81,7 @@ public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
 
     public void setYksSiralamasi(int yksSiralamasi) {
         if (yksSiralamasi <= 0) {
-            throw new IllegalArgumentException("YKS siralamasi pozitif olmalidir!");
+            throw new GecersizDegerException("YKS siralamasi pozitif olmalidir!");
         }
         this.yksSiralamasi = yksSiralamasi;
     }
@@ -89,7 +90,7 @@ public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
 
     public void setSinifDuzeyi(byte sinifDuzeyi) {
         if (sinifDuzeyi < 1 || sinifDuzeyi > 6) {
-            throw new IllegalArgumentException("Sinif duzeyi 1-6 arasinda olmalidir!");
+            throw new GecersizDegerException("Sinif duzeyi 1-6 arasinda olmalidir!");
         }
         this.sinifDuzeyi = sinifDuzeyi;
     }
@@ -98,7 +99,7 @@ public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
 
     public void setYabanciDil(YabanciDil yabanciDil) {
         if (yabanciDil == null) {
-            throw new IllegalArgumentException("Yabanci dil bos olamaz!");
+            throw new GecersizDegerException("Yabanci dil bos olamaz!");
         }
         this.yabanciDil = yabanciDil;
     }
@@ -107,7 +108,7 @@ public class Ogrenci extends Kullanici implements Comparable<Ogrenci> {
 
     public void setDilPuani(short dilPuani) {
         if (dilPuani < 0 || dilPuani > 100) {
-            throw new IllegalArgumentException("Dil puani 0-100 arasinda olmalidir!");
+            throw new GecersizDegerException("Dil puani 0-100 arasinda olmalidir!");
         }
         this.dilPuani = dilPuani;
     }

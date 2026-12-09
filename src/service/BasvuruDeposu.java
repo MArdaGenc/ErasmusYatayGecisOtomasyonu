@@ -4,7 +4,7 @@ import model.Basvuru;
 import java.util.ArrayList;
 import java.util.List;
 
-// Sinirli tur parametreli Generic depo sinifi (Bölüm 8.1)
+// Sinirli tur parametreli Generic depo sinifi
 public class BasvuruDeposu<T extends Basvuru> {
     private final List<T> kayitlar = new ArrayList<>();
 
@@ -29,6 +29,12 @@ public class BasvuruDeposu<T extends Basvuru> {
         for (E eleman : liste) {
             System.out.println("  - " + eleman);
         }
+    }
+
+    // Method Overloading: listeyi baslikla birlikte ekrana yazdirir
+    public static <E> void listeYazdir(List<E> liste, String baslik) {
+        System.out.println("=== " + baslik + " ===");
+        listeYazdir(liste);
     }
 
     // Generic Metot 2: Listede belirli bir elemanin olup olmadigini kontrol eder

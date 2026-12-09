@@ -1,6 +1,8 @@
 package model;
 
-// Tum kullanicilarin (Ogrenci ve Koordinator) ortak ozelliklerini tutan soyut sinif
+import exception.GecersizDegerException;
+
+// Tum kullanicilarin Ogrenci ve Koordinator ortak ozelliklerini tutan soyut sinif
 public abstract class Kullanici {
     private static int kullaniciSayaci = 1000; // static alan: otomatik ID uretimi icin
     private final int kullaniciId;             // final alan: yapicida bir kez verilir
@@ -16,7 +18,7 @@ public abstract class Kullanici {
         setEmail(email);
     }
 
-    // Yapici 2 (Constructor Overloading + this(...) kullanimi)
+    // Yapici 2 (Constructor Overloading + this kullanimi)
     public Kullanici(String ad, String soyad) {
         this(ad, soyad, "belirtilmedi@gazi.edu.tr");
     }
@@ -25,9 +27,14 @@ public abstract class Kullanici {
     public abstract String rolGetir();
     public abstract void ozetBilgiYazdir();
 
-    // Somut (concrete) metotlar
+    // Somut  metotlar
     public String tamAdGetir() {
         return ad + " " + soyad;
+    }
+
+    // Method Overloading: buyukHarf true ise tam adi buyuk harfle dondurur
+    public String tamAdGetir(boolean buyukHarf) {
+        return buyukHarf ? tamAdGetir().toUpperCase() : tamAdGetir();
     }
 
     // protected metot: Sadece alt siniflarin erisebildigi yardimci metot
@@ -49,7 +56,7 @@ public abstract class Kullanici {
 
     public void setAd(String ad) {
         if (ad == null || ad.trim().isEmpty()) {
-            throw new IllegalArgumentException("Ad bos birakilamaz!");
+            throw new GecersizDegerException("Ad bos birakilamaz!");
         }
         this.ad = ad.trim();
     }
@@ -58,7 +65,7 @@ public abstract class Kullanici {
 
     public void setSoyad(String soyad) {
         if (soyad == null || soyad.trim().isEmpty()) {
-            throw new IllegalArgumentException("Soyad bos birakilamaz!");
+            throw new GecersizDegerException("Soyad bos birakilamaz!");
         }
         this.soyad = soyad.trim();
     }
@@ -67,7 +74,7 @@ public abstract class Kullanici {
 
     public void setEmail(String email) {
         if (email == null || !email.contains("@")) {
-            throw new IllegalArgumentException("Gecerli bir e-posta adresi giriniz!");
+            throw new GecersizDegerException("Gecerli bir e-posta adresi giriniz!");
         }
         this.email = email.trim().toLowerCase();
     }

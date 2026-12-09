@@ -1,6 +1,7 @@
 package model;
 
 import exception.BasvuruSuresiDoluException;
+import exception.GecersizDegerException;
 import java.time.LocalDate;
 
 // 3 seviyeli kalitimin orta sinifi; hem extends hem coklu implements kullanir
@@ -12,8 +13,8 @@ public class DegisimProgramiBasvurusu extends Basvuru implements Degerlendirileb
                                     char donemKodu, String hedefUlke, double minGanoBaraji)
             throws BasvuruSuresiDoluException {
         super(ogrenci, hedefUniversite, sonBasvuruTarihi, donemKodu);
-        this.hedefUlke = hedefUlke;
-        this.minGanoBaraji = minGanoBaraji;
+        setHedefUlke(hedefUlke);
+        setMinGanoBaraji(minGanoBaraji);
     }
 
     @Override
@@ -62,5 +63,25 @@ public class DegisimProgramiBasvurusu extends Basvuru implements Degerlendirileb
     }
 
     public String getHedefUlke() { return hedefUlke; }
+
+    public void setHedefUlke(String hedefUlke) {
+        if (hedefUlke == null || hedefUlke.trim().isEmpty()) {
+            throw new GecersizDegerException("Hedef ulke bos olamaz!");
+        }
+        this.hedefUlke = hedefUlke.trim();
+    }
+
     public double getMinGanoBaraji() { return minGanoBaraji; }
+
+    public void setMinGanoBaraji(double minGanoBaraji) {
+        if (minGanoBaraji < 0.0 || minGanoBaraji > 4.0) {
+            throw new GecersizDegerException("Minimum GANO baraji 0.0 - 4.0 arasinda olmalidir!");
+        }
+        this.minGanoBaraji = minGanoBaraji;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " | Ulke: " + hedefUlke;
+    }
 }

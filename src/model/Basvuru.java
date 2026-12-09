@@ -1,10 +1,11 @@
 package model;
 
 import exception.BasvuruSuresiDoluException;
+import exception.GecersizDegerException;
 import util.Formatlayici;
 import java.time.LocalDate;
 
-// Tum basvuru turlerinin ortak ozelliklerini tutan 2. soyut (abstract) sinif
+// Tum basvuru turlerinin ortak ozelliklerini tutan 2. soyut  sinif
 public abstract class Basvuru {
     private static long kodSayaci = 20260000L; // primitive long + static alan
     private final long basvuruKodu;            // final alan
@@ -27,16 +28,16 @@ public abstract class Basvuru {
         setOgrenci(ogrenci);
         setHedefUniversite(hedefUniversite);
         this.basvuruTarihi = bugun;
-        this.sonBasvuruTarihi = (sonBasvuruTarihi != null) ? sonBasvuruTarihi : bugun.plusDays(30); // gun ekleme
+        this.sonBasvuruTarihi = (sonBasvuruTarihi != null) ? sonBasvuruTarihi : bugun.plusDays(30);
         this.durum = BasvuruDurumu.BEKLEMEDE;
         setDonemKodu(donemKodu);
     }
 
-    // Abstract metotlar (En az 2 adet)
+    // Abstract metotlar
     public abstract String basvuruTuruGetir();
     public abstract double genelPuanHesapla();
 
-    // Somut (concrete) metotlar (En az 2 adet)
+    // Somut (concrete) metotlar
     public boolean suresiGectiMi() {
         return LocalDate.now().isAfter(sonBasvuruTarihi);
     }
@@ -52,7 +53,9 @@ public abstract class Basvuru {
     public Ogrenci getOgrenci() { return ogrenci; }
 
     public void setOgrenci(Ogrenci ogrenci) {
-        if (ogrenci == null) throw new IllegalArgumentException("Ogrenci bos olamaz!");
+        if (ogrenci == null) {
+            throw new GecersizDegerException("Ogrenci bos olamaz!");
+        }
         this.ogrenci = ogrenci;
     }
 
@@ -60,7 +63,7 @@ public abstract class Basvuru {
 
     public void setHedefUniversite(String hedefUniversite) {
         if (hedefUniversite == null || hedefUniversite.trim().isEmpty()) {
-            throw new IllegalArgumentException("Hedef universite bos olamaz!");
+            throw new GecersizDegerException("Hedef universite bos olamaz!");
         }
         this.hedefUniversite = hedefUniversite.trim();
     }
@@ -74,7 +77,7 @@ public abstract class Basvuru {
     public void setDonemKodu(char donemKodu) {
         char buyuk = Character.toUpperCase(donemKodu);
         if (buyuk != 'G' && buyuk != 'B') {
-            throw new IllegalArgumentException("Donem kodu sadece 'G' (Guz) veya 'B' (Bahar) olabilir!");
+            throw new GecersizDegerException("Donem kodu sadece 'G' (Guz) veya 'B' (Bahar) olabilir!");
         }
         this.donemKodu = buyuk;
     }
