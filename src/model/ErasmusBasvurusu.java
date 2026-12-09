@@ -23,7 +23,7 @@ public class ErasmusBasvurusu extends DegisimProgramiBasvurusu {
 
     @Override
     public boolean barajiGectiMi() {
-        // Erasmus icin GANO >= 2.20 ve Dil >= 50 sarti
+        // Erasmus icin GANO >= 3 ve Dil >= 75 sarti
         return super.barajiGectiMi() && getOgrenci().getDilPuani() >= 75;
     }
 
