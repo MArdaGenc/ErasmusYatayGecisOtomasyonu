@@ -1,0 +1,9 @@
+24181616001;Ayse;Yilmaz;ayse.yilmaz@ogr.gazi.edu.tr;3.4;25000;3;INGILIZCE;82
+24181616002;Zeynep;Demir;zeynep.demir@ogr.gazi.edu.tr;3.7;18000;3;INGILIZCE;90
+24181616003;Can;Arslan;can.arslan@ogr.gazi.edu.tr;3.2;30000;2;ALMANCA;78
+24181616004;Mehmet;Kaya;mehmet.kaya@ogr.gazi.edu.tr;2.9;45000;2;ALMANCA;60
+24181616005;Elif;Sahin;elif.sahin@ogr.gazi.edu.tr;3.1;28000;4;ISPANYOLCA;76
+24181616006;Burak;Celik;burak.celik@ogr.gazi.edu.tr;3.5;22000;3;FRANSIZCA;70
+25181616007;Ali;Ozturk;ali.ozturk@ogr.gazi.edu.tr;2.8;30000;1;INGILIZCE;55
+25181616008;Selin;Aydin;selin.aydin@ogr.gazi.edu.tr;3.0;20000;1;INGILIZCE;65
+25181616009;Emre;Koc;emre.koc@ogr.gazi.edu.tr;2.6;35000;2;INGILIZCE;50

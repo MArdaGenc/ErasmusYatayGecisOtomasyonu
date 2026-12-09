@@ -1,14 +1,19 @@
 package service;
 
+import Util.DosyaIslemleri;
 import Util.Formatlayici;
 import exception.BasvuruSuresiDoluException;
 import exception.GecersizDegerException;
+import exception.GecersizGanoException;
 import model.Basvuru;
+import model.BasvuruDurumu;
 import model.ErasmusBasvurusu;
 import model.Ogrenci;
 import model.Universite;
+import model.YabanciDil;
 import model.YatayGecisBasvurusu;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -284,6 +289,206 @@ public class SistemYoneticisi {
         return ogrenciler.stream()
                 .filter(o -> o.getGano() >= sinir)
                 .collect(Collectors.toList());
+    }
+
+    // ---------- dosyaya kaydetme ----------
+
+    // Tum ogrenci, universite ve basvurulari veriler/ klasorundeki .txt dosyalarina yazar.
+    // Basarili olursa true dondurur. finally blogu hata olsa da olmasa da calisir.
+    public synchronized boolean kaydet() {
+        List<String> ogrenciSatirlari = new ArrayList<>();
+        for (Ogrenci o : ogrenciler) {
+            ogrenciSatirlari.add(ogrenciSatiri(o));
+        }
+        List<String> universiteSatirlari = new ArrayList<>();
+        for (Universite u : universiteler) {
+            universiteSatirlari.add(universiteSatiri(u));
+        }
+        List<String> basvuruSatirlari = new ArrayList<>();
+        for (Basvuru b : tumBasvurular()) {
+            basvuruSatirlari.add(basvuruSatiri(b));
+        }
+        try {
+            DosyaIslemleri.satirlariYaz(DosyaIslemleri.OGRENCI_DOSYASI, ogrenciSatirlari);
+            DosyaIslemleri.satirlariYaz(DosyaIslemleri.UNIVERSITE_DOSYASI, universiteSatirlari);
+            DosyaIslemleri.satirlariYaz(DosyaIslemleri.BASVURU_DOSYASI, basvuruSatirlari);
+            Formatlayici.basariYazdir(ogrenciSatirlari.size() + " ogrenci, " + universiteSatirlari.size()
+                    + " universite ve " + basvuruSatirlari.size() + " basvuru kaydedildi.");
+            return true;
+        } catch (IOException e) {
+            Formatlayici.hataYazdir("Kayit yapilamadi: " + e.getMessage());
+            return false;
+        } finally {
+            islemKaydet("Kayit denemesi yapildi");
+        }
+    }
+
+    // Ogrenciyi dosya satirina cevirir:
+    // ogrenciNo;ad;soyad;email;gano;yksSiralamasi;sinifDuzeyi;yabanciDil;dilPuani
+    private String ogrenciSatiri(Ogrenci o) {
+        return Formatlayici.alanTemizle(o.getOgrenciNo()) + ";"
+                + Formatlayici.alanTemizle(o.getAd()) + ";"
+                + Formatlayici.alanTemizle(o.getSoyad()) + ";"
+                + Formatlayici.alanTemizle(o.getEmail()) + ";"
+                + o.getGano() + ";"
+                + o.getYksSiralamasi() + ";"
+                + o.getSinifDuzeyi() + ";"
+                + o.getYabanciDil().name() + ";"
+                + o.getDilPuani();
+    }
+
+    // Universiteyi dosya satirina cevirir: ad;ulke;yurtDisiMi;kontenjan;sonBasvuruTarihi
+    private String universiteSatiri(Universite u) {
+        return Formatlayici.alanTemizle(u.getAd()) + ";"
+                + Formatlayici.alanTemizle(u.getUlke()) + ";"
+                + u.isYurtDisiMi() + ";"
+                + u.getKontenjan() + ";"
+                + u.getSonBasvuruTarihi();
+    }
+
+    // Basvuruyu dosya satirina cevirir:
+    // tur;ogrenciNo;universite;sonBasvuruTarihi;donemKodu;durum;ek alanlar
+    // Ek alanlar basvurunun turune gore degisir; tur instanceof ile anlasilir ve
+    // alt sinifin kendi metotlarina erisebilmek icin downcast yapilir.
+    private String basvuruSatiri(Basvuru b) {
+        String ortak = Formatlayici.alanTemizle(b.getOgrenci().getOgrenciNo()) + ";"
+                + Formatlayici.alanTemizle(b.getHedefUniversite()) + ";"
+                + b.getSonBasvuruTarihi() + ";"
+                + b.getDonemKodu() + ";"
+                + b.getDurum().name();
+        if (b instanceof ErasmusBasvurusu) {
+            ErasmusBasvurusu e = (ErasmusBasvurusu) b; // guvenli downcast
+            return "ERASMUS;" + ortak + ";" + Formatlayici.alanTemizle(e.getHedefUlke()) + ";"
+                    + e.getAylikHibeEuro() + ";" + e.isIlkKezMi();
+        } else if (b instanceof YatayGecisBasvurusu) {
+            YatayGecisBasvurusu y = (YatayGecisBasvurusu) b; // guvenli downcast
+            return "YATAY;" + ortak + ";" + Formatlayici.alanTemizle(y.getHedefBolum()) + ";"
+                    + y.getYksBarajSiralamasi();
+        }
+        return "DIGER;" + ortak;
+    }
+
+    // ---------- dosyadan yukleme ----------
+
+    // Program acilirken veriler/ klasorundeki dosyalari okuyup kayitlari olusturur.
+    // Bozuk bir satir butun yuklemeyi durdurmaz: o satir atlanir (continue) ve devam edilir.
+    // Yuklenen toplam kayit sayisini dondurur.
+    public synchronized int yukle() {
+        int toplam = 0;
+        try {
+            toplam += ogrencileriYukle();
+            toplam += universiteleriYukle();
+            toplam += basvurulariYukle();
+            Formatlayici.bilgiYazdir(toplam + " kayit dosyadan yuklendi.");
+        } catch (IOException e) {
+            Formatlayici.hataYazdir("Dosyalar okunamadi: " + e.getMessage());
+        }
+        return toplam;
+    }
+
+    // ogrenciler.txt dosyasini okur; her satirdan bir Ogrenci olusturur
+    private int ogrencileriYukle() throws IOException {
+        int sayac = 0;
+        for (String satir : DosyaIslemleri.satirlariOku(DosyaIslemleri.OGRENCI_DOSYASI)) {
+            String[] p = satir.split(";");
+            if (p.length < 9) {
+                Formatlayici.uyariYazdir("Eksik ogrenci satiri atlandi: " + satir);
+                continue;
+            }
+            try {
+                Ogrenci o = new Ogrenci(p[1], p[2], p[3], p[0],
+                        Double.parseDouble(p[4]),   // wrapper: Double
+                        Integer.parseInt(p[5]),     // wrapper: Integer
+                        Byte.parseByte(p[6]),       // wrapper: Byte
+                        YabanciDil.valueOf(p[7]),
+                        Short.parseShort(p[8]));    // wrapper: Short
+                if (!noIleOgrenci.containsKey(o.getOgrenciNo())) {
+                    ogrenciler.add(o);
+                    noIleOgrenci.put(o.getOgrenciNo(), o);
+                    sayac++;
+                }
+            } catch (NumberFormatException e) {
+                // coklu catch: once ozel, sonra genel hatalar
+                Formatlayici.uyariYazdir("Sayi alani hatali, satir atlandi: " + satir);
+            } catch (GecersizGanoException e) {
+                Formatlayici.uyariYazdir("GANO gecersiz, satir atlandi: " + e.getMessage());
+            } catch (Exception e) {
+                Formatlayici.uyariYazdir("Ogrenci satiri okunamadi: " + e.getMessage());
+            }
+        }
+        return sayac;
+    }
+
+    // universiteler.txt dosyasini okur; baslangicta zaten olan universiteleri tekrar eklemez
+    private int universiteleriYukle() throws IOException {
+        int sayac = 0;
+        for (String satir : DosyaIslemleri.satirlariOku(DosyaIslemleri.UNIVERSITE_DOSYASI)) {
+            String[] p = satir.split(";");
+            if (p.length < 5) {
+                Formatlayici.uyariYazdir("Eksik universite satiri atlandi: " + satir);
+                continue;
+            }
+            try {
+                Universite u = new Universite(p[0], p[1],
+                        Boolean.parseBoolean(p[2]),   // wrapper: Boolean
+                        Integer.parseInt(p[3]),
+                        Formatlayici.tarihOku(p[4]));
+                if (universiteler.add(u)) {           // HashSet: ayni universite tekrar eklenmez
+                    universiteBasvurulari.putIfAbsent(u.getAd(), new ArrayList<>());
+                    sayac++;
+                }
+            } catch (NumberFormatException e) {
+                Formatlayici.uyariYazdir("Kontenjan hatali, satir atlandi: " + satir);
+            } catch (Exception e) {
+                Formatlayici.uyariYazdir("Universite satiri okunamadi: " + e.getMessage());
+            }
+        }
+        return sayac;
+    }
+
+    // basvurular.txt dosyasini okur; turune gore Erasmus veya Yatay Gecis basvurusu olusturur.
+    // Not: Basvuru'nun yapicisi son tarihi gecmis basvuruyu kabul etmedigi icin
+    // suresi dolmus kayitlar yuklenemez ve basvuru kodlari her acilista yeniden verilir.
+    private int basvurulariYukle() throws IOException {
+        int sayac = 0;
+        for (String satir : DosyaIslemleri.satirlariOku(DosyaIslemleri.BASVURU_DOSYASI)) {
+            String[] p = satir.split(";");
+            if (p.length < 8) {
+                Formatlayici.uyariYazdir("Eksik basvuru satiri atlandi: " + satir);
+                continue;
+            }
+            Ogrenci ogrenci = noIleOgrenci.get(p[1]);
+            if (ogrenci == null) {
+                Formatlayici.uyariYazdir("Basvurunun ogrencisi bulunamadi, satir atlandi: " + satir);
+                continue;
+            }
+            try {
+                LocalDate sonTarih = Formatlayici.tarihOku(p[3]);
+                char donem = p[4].charAt(0);
+                Basvuru b;
+                if (p[0].equals("ERASMUS") && p.length >= 9) {
+                    b = new ErasmusBasvurusu(ogrenci, p[2], sonTarih, donem, p[6],
+                            Float.parseFloat(p[7]),        // wrapper: Float
+                            Boolean.parseBoolean(p[8]));
+                } else if (p[0].equals("YATAY")) {
+                    b = new YatayGecisBasvurusu(ogrenci, p[2], sonTarih, donem, p[6],
+                            Integer.parseInt(p[7]));
+                } else {
+                    Formatlayici.uyariYazdir("Bilinmeyen basvuru turu, satir atlandi: " + satir);
+                    continue;
+                }
+                b.setDurum(BasvuruDurumu.valueOf(p[5]));
+                universiteBasvurulari.computeIfAbsent(p[2], k -> new ArrayList<>()).add(b);
+                sayac++;
+            } catch (BasvuruSuresiDoluException e) {
+                Formatlayici.uyariYazdir("Suresi dolmus basvuru yuklenmedi: " + e.getMessage());
+            } catch (NumberFormatException e) {
+                Formatlayici.uyariYazdir("Sayi alani hatali, satir atlandi: " + satir);
+            } catch (Exception e) {
+                Formatlayici.uyariYazdir("Basvuru satiri okunamadi: " + e.getMessage());
+            }
+        }
+        return sayac;
     }
 
     // ---------- rapor ve islem gecmisi ----------

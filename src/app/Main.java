@@ -1,7 +1,7 @@
-
 package app;
 
 import Util.Formatlayici;
+import service.SistemYoneticisi;
 
 import java.util.InputMismatchException;
 import java.util.Scanner;
@@ -15,6 +15,7 @@ public class Main {
     // Programin giris noktasi: secim 0 (cikis) olana kadar menuyu tekrar tekrar gosterir
     public static void main(String[] args) {
         Formatlayici.baslikYazdir("Erasmus ve Yatay Gecis Otomasyonu");
+        SistemYoneticisi.getInstance().yukle(); // onceki kayitlari dosyadan okur
         int secim;
         do {
             menuyuYazdir();
@@ -177,6 +178,7 @@ public class Main {
 
     // 0: Verileri kaydeder ve programi kapatir
     private static void cikisYap() {
+        SistemYoneticisi.getInstance().kaydet();
         Formatlayici.basariYazdir("Programdan cikiliyor. Iyi gunler!");
     }
 

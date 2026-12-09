@@ -1,0 +1,6 @@
+Politecnico di Milano;Italya;true;2;2027-03-01
+TU Munich;Almanya;true;2;2027-03-01
+Gazi Universitesi;Turkiye;false;2;2027-02-01
+Hacettepe Universitesi;Turkiye;false;1;2027-02-01
+Ankara Universitesi;Turkiye;false;1;2026-11-01
+Universidad de Granada;Ispanya;true;1;2027-03-15
