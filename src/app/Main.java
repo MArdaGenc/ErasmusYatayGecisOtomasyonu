@@ -1,6 +1,6 @@
 package app;
 
-import Util.Formatlayici;
+import util.Formatlayici;
 import service.SistemYoneticisi;
 
 import java.util.InputMismatchException;

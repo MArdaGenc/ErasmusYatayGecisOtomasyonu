@@ -1,7 +1,7 @@
 package service;
 
-import Util.DosyaIslemleri;
-import Util.Formatlayici;
+import util.DosyaIslemleri;
+import util.Formatlayici;
 import exception.BasvuruSuresiDoluException;
 import exception.GecersizDegerException;
 import exception.GecersizGanoException;

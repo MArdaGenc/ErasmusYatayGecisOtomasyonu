@@ -1,7 +1,7 @@
 package model;
 
 import exception.BasvuruSuresiDoluException;
-import Util.Formatlayici;
+import util.Formatlayici;
 import java.time.LocalDate;
 
 // Tum basvuru turlerinin ortak ozelliklerini tutan 2. soyut (abstract) sinif

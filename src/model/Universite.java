@@ -1,7 +1,7 @@
 package model;
 
 import exception.GecersizDegerException;
-import Util.Formatlayici;
+import util.Formatlayici;
 import java.time.LocalDate;
 import java.util.Objects;
 
