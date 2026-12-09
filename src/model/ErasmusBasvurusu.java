@@ -11,7 +11,7 @@ public class ErasmusBasvurusu extends DegisimProgramiBasvurusu {
     public ErasmusBasvurusu(Ogrenci ogrenci, String hedefUniversite, LocalDate sonBasvuruTarihi,
                             char donemKodu, String hedefUlke, float aylikHibeEuro, boolean ilkKezMi)
             throws BasvuruSuresiDoluException {
-        super(ogrenci, hedefUniversite, sonBasvuruTarihi, donemKodu, hedefUlke, 2.20);
+        super(ogrenci, hedefUniversite, sonBasvuruTarihi, donemKodu, hedefUlke, 3);
         this.aylikHibeEuro = aylikHibeEuro;
         this.ilkKezMi = ilkKezMi;
     }
@@ -24,7 +24,7 @@ public class ErasmusBasvurusu extends DegisimProgramiBasvurusu {
     @Override
     public boolean barajiGectiMi() {
         // Erasmus icin GANO >= 2.20 ve Dil >= 50 sarti
-        return super.barajiGectiMi() && getOgrenci().getDilPuani() >= 50;
+        return super.barajiGectiMi() && getOgrenci().getDilPuani() >= 75;
     }
 
     @Override
