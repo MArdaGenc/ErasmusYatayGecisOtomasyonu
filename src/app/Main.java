@@ -74,7 +74,7 @@ public class Main {
         System.out.println(Formatlayici.KIRMIZI + " 0 - Kaydet ve cik" + Formatlayici.SIFIRLA);
     }
 
-    // ---------- guvenli girdi okuma ----------
+    // guvenli girdi okuma
 
     // Kullanicidan min-max araliginda bir tam sayi ister.
     // Harf girilirse veya aralik disindaysa uyarir ve tekrar sorar; program asla cokmez.
@@ -129,7 +129,7 @@ public class Main {
         return metin;
     }
 
-    // ---------- menu islemleri (sonraki adimlarda SistemYoneticisi'ne baglanacak) ----------
+    //  menu islemleri (sonraki adimlarda SistemYoneticisi'ne baglanacak)
 
     // 1: Yeni ogrenci kaydi alir
     private static void ogrenciEkle() {
@@ -173,7 +173,7 @@ public class Main {
 
     // 9: Basvuru istatistiklerini gosterir
     private static void istatistikGoster() {
-        yakindaMesaji("Istatistikler");
+        service.IstatistikRaporlayici.raporYazdir();
     }
 
     // 0: Verileri kaydeder ve programi kapatir
