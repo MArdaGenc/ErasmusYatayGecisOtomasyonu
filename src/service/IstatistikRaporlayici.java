@@ -1,5 +1,6 @@
 package service;
 
+import util.DosyaIslemleri;
 import model.Basvuru;
 import model.BasvuruDurumu;
 import model.Degerlendirilebilir;
@@ -30,7 +31,10 @@ public class IstatistikRaporlayici {
         genelOzetYazdir(ogrenciler, universiteler, basvurular);
         ulkeDagilimiYazdir(universiteler);
         basvuruMatrisiYazdir(basvurular);
+        System.out.println();
+        yonetici.universiteRaporuYazdir(); // Map.entrySet() ile universite basvuru/kontenjan ozeti
         basariliOgrencileriYazdir(yonetici, basvurular);
+        dosyaDurumuYazdir();               // Scanner(File) + hasNextLine() ile dosya satir sayilari
     }
 
     // Genel kayit sayilarini ve ogrencilerin ortalama GANO degerini yazdirir
@@ -72,6 +76,13 @@ public class IstatistikRaporlayici {
                 System.out.print("  |");
             }
         }
+    }
+    // Kayit dosyalarindaki mevcut satir sayilarini Scanner(File) kullanan yardimci metotla yazdirir
+    private static void dosyaDurumuYazdir() {
+        System.out.println("\n--- Kayit Dosyalari Satir Sayilari ---");
+        System.out.println("ogrenciler.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.OGRENCI_DOSYASI) + " satir");
+        System.out.println("universiteler.txt : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.UNIVERSITE_DOSYASI) + " satir");
+        System.out.println("basvurular.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.BASVURU_DOSYASI) + " satir");
     }
 
     // Basvurulari 2 boyutlu diziye yerlestirir, Generic depo ve interface referanslariyla puan ozetini cikarir
