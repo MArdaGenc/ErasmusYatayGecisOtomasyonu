@@ -5,8 +5,11 @@ import util.Formatlayici;
 import exception.BasvuruSuresiDoluException;
 import exception.GecersizDegerException;
 import exception.GecersizGanoException;
+import exception.KontenjanDoluException;
 import model.Basvuru;
+import model.Koordinator;
 import model.BasvuruDurumu;
+import model.Degerlendirilebilir;
 import model.ErasmusBasvurusu;
 import model.Ogrenci;
 import model.Universite;
@@ -78,6 +81,12 @@ public class SistemYoneticisi {
 
     // Son islemler; LinkedList basa ekleme ve sondan silmede hizlidir
     private final LinkedList<String> islemGecmisi = new LinkedList<>();
+
+    // Sistemdeki koordinatorler
+    private final List<Koordinator> koordinatorler = new ArrayList<>();
+
+    // Koordinatorlerin kaydedildigi dosya (DosyaIslemleri'ndeki diger dosyalarla ayni klasorde)
+    private static final String KOORDINATOR_DOSYASI = DosyaIslemleri.dosyaYolu("koordinatorler.txt");
 
     // private yapici: disaridan "new SistemYoneticisi()" yazilamaz, nesne sadece getInstance ile alinir
     private SistemYoneticisi() {
@@ -163,6 +172,26 @@ public class SistemYoneticisi {
     // Ogrenci listesinin bir kopyasini dondurur (disaridan asil liste bozulmasin)
     public List<Ogrenci> ogrencileriGetir() {
         return new ArrayList<>(ogrenciler);
+    }
+
+    // ---------- koordinator islemleri ----------
+
+    // Yeni koordinator ekler; ayni e-postayla kayitli koordinator varsa eklemez
+    public boolean koordinatorEkle(Koordinator koordinator) {
+        for (Koordinator k : koordinatorler) {
+            if (k.getEmail().equalsIgnoreCase(koordinator.getEmail())) {
+                Formatlayici.uyariYazdir(koordinator.getEmail() + " e-postasiyla kayitli koordinator zaten var.");
+                return false;
+            }
+        }
+        koordinatorler.add(koordinator);
+        islemKaydet("Koordinator eklendi: " + koordinator.tamAdGetir());
+        return true;
+    }
+
+    // Koordinator listesinin kopyasini dondurur
+    public List<Koordinator> koordinatorleriGetir() {
+        return new ArrayList<>(koordinatorler);
     }
 
     // ---------- universite islemleri ----------
@@ -304,6 +333,10 @@ public class SistemYoneticisi {
         for (Universite u : universiteler) {
             universiteSatirlari.add(universiteSatiri(u));
         }
+        List<String> koordinatorSatirlari = new ArrayList<>();
+        for (Koordinator k : koordinatorler) {
+            koordinatorSatirlari.add(koordinatorSatiri(k));
+        }
         List<String> basvuruSatirlari = new ArrayList<>();
         for (Basvuru b : tumBasvurular()) {
             basvuruSatirlari.add(basvuruSatiri(b));
@@ -312,7 +345,9 @@ public class SistemYoneticisi {
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.OGRENCI_DOSYASI, ogrenciSatirlari);
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.UNIVERSITE_DOSYASI, universiteSatirlari);
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.BASVURU_DOSYASI, basvuruSatirlari);
-            Formatlayici.basariYazdir(ogrenciSatirlari.size() + " ogrenci, " + universiteSatirlari.size()
+            DosyaIslemleri.satirlariYaz(KOORDINATOR_DOSYASI, koordinatorSatirlari);
+            Formatlayici.basariYazdir(ogrenciSatirlari.size() + " ogrenci, " + koordinatorSatirlari.size()
+                    + " koordinator, " + universiteSatirlari.size()
                     + " universite ve " + basvuruSatirlari.size() + " basvuru kaydedildi.");
             return true;
         } catch (IOException e) {
@@ -368,6 +403,38 @@ public class SistemYoneticisi {
         return "DIGER;" + ortak;
     }
 
+    // Koordinatoru dosya satirina cevirir: ad;soyad;email;bolum;unvan;ofisNo;yetkiliMi
+    private String koordinatorSatiri(Koordinator k) {
+        return Formatlayici.alanTemizle(k.getAd()) + ";"
+                + Formatlayici.alanTemizle(k.getSoyad()) + ";"
+                + Formatlayici.alanTemizle(k.getEmail()) + ";"
+                + Formatlayici.alanTemizle(k.getBolum()) + ";"
+                + Formatlayici.alanTemizle(k.getUnvan()) + ";"
+                + Formatlayici.alanTemizle(k.getOfisNo()) + ";"
+                + k.isYetkiliMi();
+    }
+
+    // koordinatorler.txt dosyasini okur; her satirdan bir Koordinator olusturur
+    private int koordinatorleriYukle() throws IOException {
+        int sayac = 0;
+        for (String satir : DosyaIslemleri.satirlariOku(KOORDINATOR_DOSYASI)) {
+            // -1: sondaki bos alanlar (ornegin bos ofis no) da diziye alinsin
+            String[] p = satir.split(";", -1);
+            if (p.length < 7) {
+                Formatlayici.uyariYazdir("Eksik koordinator satiri atlandi: " + satir);
+                continue;
+            }
+            try {
+                koordinatorler.add(new Koordinator(p[0], p[1], p[2], p[3], p[4], p[5],
+                        Boolean.parseBoolean(p[6])));
+                sayac++;
+            } catch (GecersizDegerException e) {
+                Formatlayici.uyariYazdir("Koordinator satiri gecersiz, atlandi: " + e.getMessage());
+            }
+        }
+        return sayac;
+    }
+
     // ---------- dosyadan yukleme ----------
 
     // Program acilirken veriler/ klasorundeki dosyalari okuyup kayitlari olusturur.
@@ -379,6 +446,7 @@ public class SistemYoneticisi {
             toplam += ogrencileriYukle();
             toplam += universiteleriYukle();
             toplam += basvurulariYukle();
+            toplam += koordinatorleriYukle();
             Formatlayici.bilgiYazdir(toplam + " kayit dosyadan yuklendi.");
         } catch (IOException e) {
             Formatlayici.hataYazdir("Dosyalar okunamadi: " + e.getMessage());
@@ -489,6 +557,115 @@ public class SistemYoneticisi {
             }
         }
         return sayac;
+    }
+
+    // ---------- yerlestirme (asil / yedek / red) ----------
+
+    // Tum universitelerin basvurularini degerlendirir:
+    //  - Son tarihi gecmis universitede bekleyen basvuru -> REDDEDILDI
+    //  - Barajı gecemeyen -> REDDEDILDI
+    //  - Barajı gecenler puana gore siralanir; kontenjan kadari ONAYLANDI (asil), kalanlar YEDEK
+    // Sonuclar sonuclar.txt dosyasina da yazilir.
+    // Dondurdugu dizi: [0] asil sayisi, [1] yedek sayisi, [2] red sayisi
+    public synchronized int[] yerlestir() {
+        int[] sayilar = new int[3];
+        for (Map.Entry<String, List<Basvuru>> giris : universiteBasvurulari.entrySet()) {
+            Universite universite = universiteBul(giris.getKey());
+            if (universite == null || giris.getValue().isEmpty()) {
+                continue; // kayitli olmayan veya basvurusu olmayan universiteyi atla
+            }
+            universiteyiDegerlendir(universite, giris.getValue(), sayilar);
+        }
+        sonuclariDosyayaYaz();
+        islemKaydet("Yerlestirme yapildi: " + sayilar[0] + " asil, " + sayilar[1] + " yedek, " + sayilar[2] + " red");
+        return sayilar;
+    }
+
+    // Tek bir universitenin basvurularini degerlendirip durumlarini gunceller
+    private void universiteyiDegerlendir(Universite universite, List<Basvuru> basvurular, int[] sayilar) {
+        List<Basvuru> adaylar = new ArrayList<>();
+        for (Basvuru b : basvurular) {
+            // Son tarihi gecmis bir universitede hala bekleyen basvuru degerlendirmeye alinmaz
+            if (universite.basvuruSuresiDolduMu() && b.getDurum() == BasvuruDurumu.BEKLEMEDE) {
+                b.setDurum(BasvuruDurumu.REDDEDILDI);
+                sayilar[2]++;
+                continue;
+            }
+            // Baraj kontrolu Degerlendirilebilir arayuzunde; tur kontrolu yapip o arayuze ceviriyoruz
+            if (!(b instanceof Degerlendirilebilir)) {
+                continue;
+            }
+            Degerlendirilebilir degerlendirme = (Degerlendirilebilir) b;
+            if (degerlendirme.barajiGectiMi()) {
+                adaylar.add(b);
+            } else {
+                b.setDurum(BasvuruDurumu.REDDEDILDI);
+                sayilar[2]++;
+            }
+        }
+
+        // Barajı gecenleri puana gore buyukten kucuge sirala (anonim sinifla yazilan Comparator)
+        adaylar.sort(PUANA_GORE);
+
+        int verilenKontenjan = 0;
+        for (Basvuru aday : adaylar) {
+            try {
+                kontenjanKontrolEt(universite, verilenKontenjan);
+                aday.setDurum(BasvuruDurumu.ONAYLANDI);
+                verilenKontenjan++;
+                sayilar[0]++;
+            } catch (KontenjanDoluException e) {
+                // Kontenjan dolduysa aday yedek listesine alinir
+                aday.setDurum(BasvuruDurumu.YEDEK);
+                sayilar[1]++;
+            }
+        }
+    }
+
+    // Verilen kontenjan universitenin kontenjanina ulastiysa checked exception firlatir
+    private void kontenjanKontrolEt(Universite universite, int verilenKontenjan) throws KontenjanDoluException {
+        if (verilenKontenjan >= universite.getKontenjan()) {
+            throw new KontenjanDoluException(universite.getAd() + " kontenjani ("
+                    + universite.getKontenjan() + ") doldu.");
+        }
+    }
+
+    // Her universite icin asil / yedek / red listesini okunabilir satirlar olarak hazirlar
+    public synchronized List<String> sonucSatirlariOlustur() {
+        List<String> satirlar = new ArrayList<>();
+        BasvuruDurumu[] siralama = {BasvuruDurumu.ONAYLANDI, BasvuruDurumu.YEDEK,
+                BasvuruDurumu.REDDEDILDI, BasvuruDurumu.BEKLEMEDE};
+        for (Map.Entry<String, List<Basvuru>> giris : universiteBasvurulari.entrySet()) {
+            if (giris.getValue().isEmpty()) {
+                continue;
+            }
+            Universite u = universiteBul(giris.getKey());
+            int kontenjan = (u != null) ? u.getKontenjan() : 0;
+            satirlar.add("=== " + giris.getKey() + " (kontenjan: " + kontenjan + ") ===");
+
+            List<Basvuru> sirali = new ArrayList<>(giris.getValue());
+            sirali.sort(PUANA_GORE);
+            for (BasvuruDurumu durum : siralama) {
+                for (Basvuru b : sirali) {
+                    if (b.getDurum() != durum) {
+                        continue;
+                    }
+                    satirlar.add(String.format("  %-10s %-18s %-11s Puan: %.2f",
+                            durum.name(), b.getOgrenci().tamAdGetir(), b.basvuruTuruGetir(),
+                            b.genelPuanHesapla()));
+                }
+            }
+        }
+        return satirlar;
+    }
+
+    // Sonuc listesini sonuclar.txt dosyasina yazar
+    private void sonuclariDosyayaYaz() {
+        try {
+            DosyaIslemleri.satirlariYaz(DosyaIslemleri.SONUC_DOSYASI, sonucSatirlariOlustur());
+        } catch (IOException e) {
+            Formatlayici.hataYazdir("Sonuclar dosyaya yazilamadi: " + e.getMessage());
+        }
     }
 
     // ---------- arka plan sure kontrolu (SureKontrolThread kullanir) ----------
