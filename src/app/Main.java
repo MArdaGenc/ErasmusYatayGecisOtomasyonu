@@ -1,7 +1,9 @@
 package app;
 
 import util.Formatlayici;
+import service.OtomatikKayitGorevi;
 import service.SistemYoneticisi;
+import service.SureKontrolThread;
 
 import java.util.InputMismatchException;
 import java.util.Scanner;
@@ -12,10 +14,18 @@ public class Main {
     // Klavyeden girdi okumak icin tum sinifta ortak kullanilan Scanner
     private static final Scanner GIRDI = new Scanner(System.in);
 
+    // Arka planda son basvuru tarihlerini kontrol eden thread
+    private static SureKontrolThread sureKontrol;
+
     // Programin giris noktasi: secim 0 (cikis) olana kadar menuyu tekrar tekrar gosterir
     public static void main(String[] args) {
         Formatlayici.baslikYazdir("Erasmus ve Yatay Gecis Otomasyonu");
         SistemYoneticisi.getInstance().yukle(); // onceki kayitlari dosyadan okur
+
+        // Sure kontrol thread'ini baslatir; menu calisirken arka planda calismaya devam eder
+        sureKontrol = new SureKontrolThread();
+        sureKontrol.start();
+
         int secim;
         do {
             menuyuYazdir();
@@ -176,9 +186,21 @@ public class Main {
         service.IstatistikRaporlayici.raporYazdir();
     }
 
-    // 0: Verileri kaydeder ve programi kapatir
+    // 0: Arka plan thread'ini durdurur, kayitlari ayri bir thread'de dosyaya yazar ve programi kapatir
     private static void cikisYap() {
-        SistemYoneticisi.getInstance().kaydet();
+        sureKontrol.durdur(); // sleep() icindeki thread'i interrupt ile uyandirir
+
+        Thread kayitThread = new Thread(new OtomatikKayitGorevi(), "OtomatikKayitThread");
+        kayitThread.start();
+
+        try {
+            // join(): iki thread de bitene kadar ana thread burada bekler,
+            // boylece kayit tamamlanmadan program kapanmaz
+            sureKontrol.join();
+            kayitThread.join();
+        } catch (InterruptedException e) {
+            Formatlayici.hataYazdir("Thread'ler beklenirken kesinti oldu: " + e.getMessage());
+        }
         Formatlayici.basariYazdir("Programdan cikiliyor. Iyi gunler!");
     }
 

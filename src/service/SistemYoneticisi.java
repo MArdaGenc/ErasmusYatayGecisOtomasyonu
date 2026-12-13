@@ -491,6 +491,33 @@ public class SistemYoneticisi {
         return sayac;
     }
 
+    // ---------- arka plan sure kontrolu (SureKontrolThread kullanir) ----------
+
+    // Son basvuru tarihi gecmis universitelerin BEKLEMEDE olan basvurularini REDDEDILDI yapar.
+    // Kac basvurunun kapatildigini dondurur.
+    // synchronized: Bu metot SureKontrolThread'den, basvuruEkle ve kaydet ise ana thread'den
+    // (menuden) cagrilir. synchronized olmasaydi iki thread ayni listeyi ayni anda degistirebilir;
+    // ornegin thread bir basvuruyu kapatirken menu ayni anda listeye yeni basvuru ekler,
+    // liste tutarsiz kalir veya ConcurrentModificationException olusur (race condition).
+    public synchronized int suresiGecenleriKapat() {
+        int kapatilan = 0;
+        for (Universite u : universiteler) {
+            if (!u.basvuruSuresiDolduMu()) {
+                continue; // suresi devam eden universiteyi atla
+            }
+            for (Basvuru b : universiteBasvurulari.getOrDefault(u.getAd(), new ArrayList<>())) {
+                if (b.getDurum() == BasvuruDurumu.BEKLEMEDE) {
+                    b.setDurum(BasvuruDurumu.REDDEDILDI);
+                    kapatilan++;
+                }
+            }
+        }
+        if (kapatilan > 0) {
+            islemKaydet("Suresi dolan " + kapatilan + " basvuru kapatildi");
+        }
+        return kapatilan;
+    }
+
     // ---------- rapor ve islem gecmisi ----------
 
     // Her universitenin basvuru sayisini ve kontenjanini yazdirir (Map'i entrySet ile dolasir)
