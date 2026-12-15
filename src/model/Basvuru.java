@@ -5,7 +5,7 @@ import exception.GecersizDegerException;
 import util.Formatlayici;
 import java.time.LocalDate;
 
-// Tum basvuru turlerinin ortak ozelliklerini tutan 2. soyut  sinif
+// Tum basvuru turlerinin ortak ozelliklerini tutan 2. soyut sinif
 public abstract class Basvuru {
     private static long kodSayaci = 20260000L; // primitive long + static alan
     private final long basvuruKodu;            // final alan
@@ -71,7 +71,14 @@ public abstract class Basvuru {
     public LocalDate getBasvuruTarihi() { return basvuruTarihi; }
     public LocalDate getSonBasvuruTarihi() { return sonBasvuruTarihi; }
     public BasvuruDurumu getDurum() { return durum; }
-    public void setDurum(BasvuruDurumu durum) { this.durum = durum; }
+
+    public void setDurum(BasvuruDurumu durum) {
+        if (durum == null) {
+            throw new GecersizDegerException("Basvuru durumu bos olamaz!");
+        }
+        this.durum = durum;
+    }
+
     public char getDonemKodu() { return donemKodu; }
 
     public void setDonemKodu(char donemKodu) {
