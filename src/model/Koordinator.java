@@ -25,9 +25,10 @@ public class Koordinator extends Kullanici {
 
     @Override
     public void ozetBilgiYazdir() {
-        // Kosullu islec (?:) kullanimi
+        // Kosullu islec (?:) ve ust siniftaki protected metoda alt siniftan dogrudan erisim
         String yetkiDurumu = yetkiliMi ? "Tam Yetkili" : "Salt Okunur";
-        System.out.println(super.toString() + " | " + unvan + " - " + bolum + " (" + yetkiDurumu + ")");
+        System.out.println(kimlikEtiketiOlustur() + " " + tamAdGetir()
+                + " | " + unvan + " - " + bolum + " (" + yetkiDurumu + ")");
     }
 
     public String getBolum() { return bolum; }
