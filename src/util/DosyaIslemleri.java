@@ -18,6 +18,7 @@ public class DosyaIslemleri {
 
     // Platform bagimsiz goreli dosya yollari (File.separator Windows'ta \, Mac/Linux'ta / olur)
     public static final String OGRENCI_DOSYASI = dosyaYolu("ogrenciler.txt");
+    public static final String KOORDINATOR_DOSYASI = dosyaYolu("koordinatorler.txt");
     public static final String UNIVERSITE_DOSYASI = dosyaYolu("universiteler.txt");
     public static final String BASVURU_DOSYASI = dosyaYolu("basvurular.txt");
     public static final String SONUC_DOSYASI = dosyaYolu("sonuclar.txt");
