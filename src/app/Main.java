@@ -128,21 +128,20 @@ public class Main {
     }
 
     // sayiOku'nun ondalikli sayi surumu (overloading: ayni ad, farkli parametre turleri).
-    // Ornek: GANO icin sayiOku("GANO: ", 0.0, 4.0)
+    // Hem nokta (3.25) hem virgul (3,25) kabul eder.
     static double sayiOku(String mesaj, double min, double max) {
         while (true) {
             System.out.print(mesaj);
+            String satir = GIRDI.nextLine().trim().replace(',', '.');
             try {
-                double deger = GIRDI.nextDouble();
-                GIRDI.nextLine();
+                double deger = Double.parseDouble(satir);
                 if (deger < min || deger > max) {
                     Formatlayici.uyariYazdir(min + " ile " + max + " arasinda bir deger giriniz.");
                     continue;
                 }
                 return deger;
-            } catch (InputMismatchException e) {
-                GIRDI.nextLine();
-                Formatlayici.hataYazdir("Lutfen gecerli bir sayi giriniz! (ornek: 3,25)");
+            } catch (NumberFormatException e) {
+                Formatlayici.hataYazdir("Lutfen gecerli bir sayi giriniz! (ornek: 3.25 veya 3,25)");
             }
         }
     }
@@ -266,7 +265,7 @@ public class Main {
         Formatlayici.baslikYazdir("Yeni Universite Ilani");
         String ad = metinOku("Universite adi: ");
         String ulke = Formatlayici.basHarfBuyut(metinOku("Ulke: "));
-        boolean yurtDisi = !ulke.equalsIgnoreCase("Turkiye");
+        boolean yurtDisi = !(ulke.equalsIgnoreCase("Turkiye") || ulke.equalsIgnoreCase("Türkiye"));
         int kontenjan = sayiOku("Kontenjan: ", 1, 500);
         LocalDate sonTarih = tarihOku("Son basvuru tarihi");
         if (sonTarih.isBefore(LocalDate.now())) {
