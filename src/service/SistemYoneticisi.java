@@ -54,7 +54,7 @@ public class SistemYoneticisi {
     // Program ilk acildiginda sisteme yuklenecek universiteler
     private static final List<Universite> BASLANGIC_UNIVERSITELERI = new ArrayList<>();
 
-    // static blok: sinif belleğe ilk yuklendiginde bir kez calisir ve baslangic tablosunu hazirlar
+    // static blok: sinif bellege ilk yuklendiginde bir kez calisir ve baslangic tablosunu hazirlar
     static {
         BASLANGIC_UNIVERSITELERI.add(new Universite("TU Munich", ULKELER[0], true, 2, LocalDate.of(2027, 3, 1)));
         BASLANGIC_UNIVERSITELERI.add(new Universite("Politecnico di Milano", ULKELER[1], true, 2, LocalDate.of(2027, 3, 1)));
@@ -85,9 +85,6 @@ public class SistemYoneticisi {
     // Sistemdeki koordinatorler
     private final List<Koordinator> koordinatorler = new ArrayList<>();
 
-    // Koordinatorlerin kaydedildigi dosya (DosyaIslemleri'ndeki diger dosyalarla ayni klasorde)
-    private static final String KOORDINATOR_DOSYASI = DosyaIslemleri.dosyaYolu("koordinatorler.txt");
-
     // private yapici: disaridan "new SistemYoneticisi()" yazilamaz, nesne sadece getInstance ile alinir
     private SistemYoneticisi() {
         for (Universite u : BASLANGIC_UNIVERSITELERI) {
@@ -107,7 +104,7 @@ public class SistemYoneticisi {
     // ---------- ogrenci islemleri ----------
 
     // Yeni ogrenci ekler; ayni numarali ogrenci varsa eklemez ve false dondurur
-    public boolean ogrenciEkle(Ogrenci ogrenci) {
+    public synchronized boolean ogrenciEkle(Ogrenci ogrenci) {
         if (ogrenci == null) {
             throw new GecersizDegerException("Eklenecek ogrenci bos olamaz!");
         }
@@ -122,7 +119,7 @@ public class SistemYoneticisi {
     }
 
     // Ogrenciyi numarasiyla bulur; bulunamazsa GecersizDegerException firlatir
-    public Ogrenci ogrenciBul(String ogrenciNo) {
+    public synchronized Ogrenci ogrenciBul(String ogrenciNo) {
         Ogrenci ogrenci = noIleOgrenci.get(ogrenciNo.trim());
         if (ogrenci == null) {
             throw new GecersizDegerException(ogrenciNo + " numarali ogrenci bulunamadi!");
@@ -131,7 +128,7 @@ public class SistemYoneticisi {
     }
 
     // Ogrenciyi adiyla arar (buyuk/kucuk harf fark etmez); ilk eslesmede break ile durur
-    public Ogrenci ogrenciAdIleBul(String ad) {
+    public synchronized Ogrenci ogrenciAdIleBul(String ad) {
         Ogrenci bulunan = null;
         for (int i = 0; i < ogrenciler.size(); i++) {
             if (ogrenciler.get(i).getAd().equalsIgnoreCase(ad.trim())) {
@@ -143,7 +140,7 @@ public class SistemYoneticisi {
     }
 
     // Ayni numarali eski ogrenci kaydini yenisiyle degistirir (guncelleme)
-    public void ogrenciGuncelle(Ogrenci yeniKayit) {
+    public synchronized void ogrenciGuncelle(Ogrenci yeniKayit) {
         int sira = ogrenciler.indexOf(yeniKayit); // Ogrenci.equals numaraya bakar
         if (sira < 0) {
             throw new GecersizDegerException(yeniKayit.getOgrenciNo() + " numarali ogrenci bulunamadi!");
@@ -170,14 +167,14 @@ public class SistemYoneticisi {
     }
 
     // Ogrenci listesinin bir kopyasini dondurur (disaridan asil liste bozulmasin)
-    public List<Ogrenci> ogrencileriGetir() {
+    public synchronized List<Ogrenci> ogrencileriGetir() {
         return new ArrayList<>(ogrenciler);
     }
 
     // ---------- koordinator islemleri ----------
 
     // Yeni koordinator ekler; ayni e-postayla kayitli koordinator varsa eklemez
-    public boolean koordinatorEkle(Koordinator koordinator) {
+    public synchronized boolean koordinatorEkle(Koordinator koordinator) {
         for (Koordinator k : koordinatorler) {
             if (k.getEmail().equalsIgnoreCase(koordinator.getEmail())) {
                 Formatlayici.uyariYazdir(koordinator.getEmail() + " e-postasiyla kayitli koordinator zaten var.");
@@ -190,14 +187,14 @@ public class SistemYoneticisi {
     }
 
     // Koordinator listesinin kopyasini dondurur
-    public List<Koordinator> koordinatorleriGetir() {
+    public synchronized List<Koordinator> koordinatorleriGetir() {
         return new ArrayList<>(koordinatorler);
     }
 
     // ---------- universite islemleri ----------
 
     // Yeni universite (ilan) ekler; ayni ad + ulke zaten varsa eklemez
-    public boolean universiteEkle(Universite universite) {
+    public synchronized boolean universiteEkle(Universite universite) {
         if (!universiteler.add(universite)) {
             Formatlayici.uyariYazdir(universite.getAd() + " zaten kayitli.");
             return false;
@@ -208,7 +205,7 @@ public class SistemYoneticisi {
     }
 
     // Universiteyi adiyla bulur (buyuk/kucuk harf fark etmez); yoksa null dondurur
-    public Universite universiteBul(String ad) {
+    public synchronized Universite universiteBul(String ad) {
         for (Universite u : universiteler) {
             if (u.getAd().equalsIgnoreCase(ad.trim())) {
                 return u;
@@ -218,7 +215,7 @@ public class SistemYoneticisi {
     }
 
     // Universitelerin listesini dondurur
-    public List<Universite> universiteleriGetir() {
+    public synchronized List<Universite> universiteleriGetir() {
         return new ArrayList<>(universiteler);
     }
 
@@ -306,15 +303,15 @@ public class SistemYoneticisi {
         return liste;
     }
 
-    // Ogrencileri Arda'nin Comparable tanimina (GANO, buyukten kucuge) gore siralar
-    public List<Ogrenci> ganoyaGoreOgrenciler() {
+    // Ogrencileri Comparable tanimina (GANO, buyukten kucuge) gore siralar
+    public synchronized List<Ogrenci> ganoyaGoreOgrenciler() {
         List<Ogrenci> liste = ogrencileriGetir();
         Collections.sort(liste);
         return liste;
     }
 
     // BONUS: Stream API ile GANO'su verilen sinirin uzerindeki ogrencileri filtreler
-    public List<Ogrenci> ganoUstundekiler(double sinir) {
+    public synchronized List<Ogrenci> ganoUstundekiler(double sinir) {
         return ogrenciler.stream()
                 .filter(o -> o.getGano() >= sinir)
                 .collect(Collectors.toList());
@@ -345,7 +342,7 @@ public class SistemYoneticisi {
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.OGRENCI_DOSYASI, ogrenciSatirlari);
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.UNIVERSITE_DOSYASI, universiteSatirlari);
             DosyaIslemleri.satirlariYaz(DosyaIslemleri.BASVURU_DOSYASI, basvuruSatirlari);
-            DosyaIslemleri.satirlariYaz(KOORDINATOR_DOSYASI, koordinatorSatirlari);
+            DosyaIslemleri.satirlariYaz(DosyaIslemleri.KOORDINATOR_DOSYASI, koordinatorSatirlari);
             Formatlayici.basariYazdir(ogrenciSatirlari.size() + " ogrenci, " + koordinatorSatirlari.size()
                     + " koordinator, " + universiteSatirlari.size()
                     + " universite ve " + basvuruSatirlari.size() + " basvuru kaydedildi.");
@@ -417,7 +414,7 @@ public class SistemYoneticisi {
     // koordinatorler.txt dosyasini okur; her satirdan bir Koordinator olusturur
     private int koordinatorleriYukle() throws IOException {
         int sayac = 0;
-        for (String satir : DosyaIslemleri.satirlariOku(KOORDINATOR_DOSYASI)) {
+        for (String satir : DosyaIslemleri.satirlariOku(DosyaIslemleri.KOORDINATOR_DOSYASI)) {
             // -1: sondaki bos alanlar (ornegin bos ofis no) da diziye alinsin
             String[] p = satir.split(";", -1);
             if (p.length < 7) {
@@ -563,8 +560,8 @@ public class SistemYoneticisi {
 
     // Tum universitelerin basvurularini degerlendirir:
     //  - Son tarihi gecmis universitede bekleyen basvuru -> REDDEDILDI
-    //  - Barajı gecemeyen -> REDDEDILDI
-    //  - Barajı gecenler puana gore siralanir; kontenjan kadari ONAYLANDI (asil), kalanlar YEDEK
+    //  - Baraji gecemeyen -> REDDEDILDI
+    //  - Baraji gecenler puana gore siralanir; kontenjan kadari ONAYLANDI (asil), kalanlar YEDEK
     // Sonuclar sonuclar.txt dosyasina da yazilir.
     // Dondurdugu dizi: [0] asil sayisi, [1] yedek sayisi, [2] red sayisi
     public synchronized int[] yerlestir() {
@@ -604,7 +601,7 @@ public class SistemYoneticisi {
             }
         }
 
-        // Barajı gecenleri puana gore buyukten kucuge sirala (anonim sinifla yazilan Comparator)
+        // Baraji gecenleri puana gore buyukten kucuge sirala (anonim sinifla yazilan Comparator)
         adaylar.sort(PUANA_GORE);
 
         int verilenKontenjan = 0;
@@ -719,7 +716,7 @@ public class SistemYoneticisi {
     }
 
     // Islem gecmisinin kopyasini dondurur (en yeni en ustte)
-    public List<String> islemGecmisiniGetir() {
+    public synchronized List<String> islemGecmisiniGetir() {
         return new ArrayList<>(islemGecmisi);
     }
 
