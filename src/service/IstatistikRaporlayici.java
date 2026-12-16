@@ -1,6 +1,5 @@
 package service;
 
-import util.DosyaIslemleri;
 import model.Basvuru;
 import model.BasvuruDurumu;
 import model.Degerlendirilebilir;
@@ -9,6 +8,7 @@ import model.Ogrenci;
 import model.SiralamaHesaplanabilir;
 import model.Universite;
 import model.YatayGecisBasvurusu;
+import util.DosyaIslemleri;
 import util.Formatlayici;
 
 import java.util.ArrayList;
@@ -28,17 +28,19 @@ public class IstatistikRaporlayici {
         List<Basvuru> basvurular = yonetici.tumBasvurular();
 
         Formatlayici.baslikYazdir("Sistem Istatistik Raporu");
-        genelOzetYazdir(ogrenciler, universiteler, basvurular);
+        genelOzetYazdir(yonetici, ogrenciler, universiteler, basvurular);
         ulkeDagilimiYazdir(universiteler);
         basvuruMatrisiYazdir(basvurular);
         System.out.println();
         yonetici.universiteRaporuYazdir(); // Map.entrySet() ile universite basvuru/kontenjan ozeti
+        ganoSiralamasiYazdir(yonetici);    // Comparable + Collections.sort ile GANO siralamasi
         basariliOgrencileriYazdir(yonetici, basvurular);
         dosyaDurumuYazdir();               // Scanner(File) + hasNextLine() ile dosya satir sayilari
     }
 
     // Genel kayit sayilarini ve ogrencilerin ortalama GANO degerini yazdirir
-    private static void genelOzetYazdir(List<Ogrenci> ogrenciler,
+    private static void genelOzetYazdir(SistemYoneticisi yonetici,
+                                        List<Ogrenci> ogrenciler,
                                         List<Universite> universiteler,
                                         List<Basvuru> basvurular) {
         List<Double> ganoListesi = new ArrayList<>();
@@ -46,13 +48,14 @@ public class IstatistikRaporlayici {
             ganoListesi.add(o.getGano());
         }
 
-        // Wildcard  metot kullanimi
+        // Wildcard (? extends Number) metot kullanimi
         double ortalamaGano = BasvuruDeposu.ortalamaHesapla(ganoListesi);
 
-        System.out.println("Toplam Ogrenci   : " + ogrenciler.size());
-        System.out.println("Toplam Universite: " + universiteler.size());
-        System.out.println("Toplam Basvuru   : " + basvurular.size());
-        System.out.printf("Ortalama GANO    : %.2f%n", ortalamaGano);
+        System.out.println("Toplam Ogrenci    : " + ogrenciler.size());
+        System.out.println("Toplam Koordinator: " + yonetici.koordinatorleriGetir().size());
+        System.out.println("Toplam Universite : " + universiteler.size());
+        System.out.println("Toplam Basvuru    : " + basvurular.size());
+        System.out.printf("Ortalama GANO     : %.2f%n", ortalamaGano);
     }
 
     // SistemYoneticisi.ULKELER tek boyutlu dizisini donguyle dolasarak ulke bazli universite sayisini yazdirir
@@ -69,20 +72,13 @@ public class IstatistikRaporlayici {
             }
             System.out.print("  " + ulkeler[i] + ": " + uniSayisi + " uni");
 
-            // %  operatoru ile her 3 ulkede bir alt satira gecilir
+            // % (mod) operatoru ile her 3 ulkede bir alt satira gecilir
             if ((i + 1) % 3 == 0 || i == ulkeler.length - 1) {
                 System.out.println();
             } else {
                 System.out.print("  |");
             }
         }
-    }
-    // Kayit dosyalarindaki mevcut satir sayilarini Scanner(File) kullanan yardimci metotla yazdirir
-    private static void dosyaDurumuYazdir() {
-        System.out.println("\n--- Kayit Dosyalari Satir Sayilari ---");
-        System.out.println("ogrenciler.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.OGRENCI_DOSYASI) + " satir");
-        System.out.println("universiteler.txt : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.UNIVERSITE_DOSYASI) + " satir");
-        System.out.println("basvurular.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.BASVURU_DOSYASI) + " satir");
     }
 
     // Basvurulari 2 boyutlu diziye yerlestirir, Generic depo ve interface referanslariyla puan ozetini cikarir
@@ -123,7 +119,7 @@ public class IstatistikRaporlayici {
             }
         }
 
-        // ic ice for dongusuyle 2 boyutlu diziyi tablo olarak yazdirma
+        // Ic ice for dongusuyle 2 boyutlu diziyi tablo olarak yazdirma
         System.out.println("\n--- Basvuru Turu x Durum Tablosu (2D Dizi) ---");
         System.out.print("Tur         | ");
         for (BasvuruDurumu d : durumlar) {
@@ -157,6 +153,21 @@ public class IstatistikRaporlayici {
                 barajGecen, basvurular.size(), barajOrani);
     }
 
+    // Ogrencileri Comparable (compareTo) dogal siralamasina gore GANO yuksekten dusuge yazdirir
+    private static void ganoSiralamasiYazdir(SistemYoneticisi yonetici) {
+        List<Ogrenci> siraliOgrenciler = yonetici.ganoyaGoreOgrenciler();
+        if (siraliOgrenciler.isEmpty()) {
+            return;
+        }
+        System.out.println("\n--- GANO Siralamasi (Comparable) ---");
+        for (int i = 0; i < siraliOgrenciler.size(); i++) {
+            Ogrenci o = siraliOgrenciler.get(i);
+            // Method overloading kullanimi: tamAdGetir(true) buyuk harfle dondurur
+            System.out.printf("  %d. %s (No: %s) - GANO: %.2f%n",
+                    (i + 1), o.tamAdGetir(true), o.getOgrenciNo(), o.getGano());
+        }
+    }
+
     // Stream API ile GANO sinirini gecen ogrencileri ve son islem gecmisini listeler
     private static void basariliOgrencileriYazdir(SistemYoneticisi yonetici, List<Basvuru> basvurular) {
         List<Ogrenci> onurOgrencileri = yonetici.ganoUstundekiler(BASARI_GANO_SINIRI);
@@ -185,5 +196,15 @@ public class IstatistikRaporlayici {
                 System.out.println("  " + (i + 1) + ". " + gecmis.get(i));
             }
         }
+    }
+
+    // Kayit dosyalarindaki mevcut satir sayilarini Scanner(File) kullanan yardimci metotla yazdirir
+    private static void dosyaDurumuYazdir() {
+        System.out.println("\n--- Kayit Dosyalari Satir Sayilari ---");
+        System.out.println("ogrenciler.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.OGRENCI_DOSYASI) + " satir");
+        System.out.println("koordinatorler.txt: " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.KOORDINATOR_DOSYASI) + " satir");
+        System.out.println("universiteler.txt : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.UNIVERSITE_DOSYASI) + " satir");
+        System.out.println("basvurular.txt    : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.BASVURU_DOSYASI) + " satir");
+        System.out.println("sonuclar.txt      : " + DosyaIslemleri.satirSayisiBul(DosyaIslemleri.SONUC_DOSYASI) + " satir");
     }
 }
